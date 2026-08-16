@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SakuKu — Pencatat Keuangan Harian</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { font-family:'Inter',sans-serif; }
+  .num { font-family:'JetBrains Mono',monospace; }
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:#0f172a}
+  ::-webkit-scrollbar-thumb{background:#334155;border-radius:99px}
+  ::-webkit-scrollbar-thumb:hover{background:#475569}
+  @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+  @keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(99,102,241,.25)}50%{box-shadow:0 0 0 6px rgba(99,102,241,0)}}
+  .anim-rise{animation:rise .35s cubic-bezier(.22,.9,.3,1) both}
+  .anim-pop{animation:pop .3s cubic-bezier(.22,.9,.3,1) both}
+  .glow-btn:hover{animation:glowPulse 1.6s infinite}
+  .card-hover{transition:transform .2s,border-color .2s}
+  .card-hover:hover{transform:translateY(-3px);border-color:#334155}
+</style>
+</head>
+<body class="bg-[#0b0f19] text-slate-100 min-h-screen antialiased pb-24 selection:bg-indigo-500/40">
+
+  <!-- Decorative glows -->
+  <div class="fixed -top-32 -left-32 w-[28rem] h-[28rem] bg-indigo-600/15 rounded-full blur-[130px] pointer-events-none"></div>
+  <div class="fixed top-1/3 -right-24 w-96 h-96 bg-emerald-600/10 rounded-full blur-[120px] pointer-events-none"></div>
+
+  <div class="max-w-2xl mx-auto px-4 pt-6 sm:pt-8 relative z-10 space-y-5">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between anim-rise">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-600/30 border border-white/10 shrink-0">
+          <i class="fa-solid fa-wallet text-base sm:text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">SakuKu</h1>
+          <p class="text-[10px] sm:text-[11px] text-slate-400 font-medium">Pencatat Keuangan Harian</p>
+        </div>
+      </div>
+      <div class="flex gap-2 items-center">
+        <span id="today-chip" class="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-slate-800/60 border border-slate-700 text-[10px] font-semibold text-slate-300"></span>
+        <button id="btn-reset" type="button" title="Hapus semua data" class="w-8 h-8 rounded-lg bg-slate-800/60 hover:bg-rose-500/20 border border-slate-700 text-slate-400 hover:text-rose-400 text-xs transition flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-trash-can"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Balance Card -->
+    <section class="anim-rise" style="animation-delay:.05s">
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-5 sm:p-6 border border-indigo-400/20 shadow-2xl shadow-indigo-950/50">
+        <div class="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-16 -left-8 w-56 h-56 rounded-full bg-violet-400/10 blur-3xl pointer-events-none"></div>
+        <div class="relative">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] sm:text-[11px] font-bold tracking-widest text-indigo-200/90 uppercase">Saldo Saat Ini</span>
+            <span id="status-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">Sehat</span>
+          </div>
+          <h2 id="display-saldo" class="num text-2xl sm:text-4xl font-bold text-white mt-1.5 sm:mt-2 tracking-tight drop-shadow break-words">Rp 0</h2>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-xs text-indigo-200">
+            <div class="flex items-center gap-1 font-medium">
+              <i class="fa-solid fa-arrow-down-long text-[10px] text-emerald-300"></i> Masuk: <span id="mini-in" class="num font-bold">Rp 0</span>
+            </div>
+            <div class="flex items-center gap-1 font-medium">
+              <i class="fa-solid fa-arrow-up-long text-[10px] text-rose-300"></i> Keluar: <span id="mini-out" class="num font-bold">Rp 0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats Grid -->
+    <section class="grid grid-cols-2 gap-3 sm:gap-4 anim-rise" style="animation-delay:.1s">
+      <div class="card-hover bg-slate-900/60 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex items-center gap-3 backdrop-blur min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20 shrink-0 text-xs sm:text-sm">
+          <i class="fa-solid fa-arrow-down-long"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-[9px] sm:text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Pemasukan</p>
+          <p id="display-in" class="num text-xs sm:text-base font-bold text-emerald-400 break-words">Rp 0</p>
+        </div>
+      </div>
+      <div class="card-hover bg-slate-900/60 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex items-center gap-3 backdrop-blur min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center border border-rose-500/20 shrink-0 text-xs sm:text-sm">
+          <i class="fa-solid fa-arrow-up-long"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-[9px] sm:text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Pengeluaran</p>
+          <p id="display-out" class="num text-xs sm:text-base font-bold text-rose-400 break-words">Rp 0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Weekly Mini Bar Chart -->
+    <section class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 sm:p-5 backdrop-blur anim-rise" style="animation-delay:.15s">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="text-xs font-bold text-slate-300">Aktivitas 7 Hari</h3>
+        <span class="text-[10px] text-slate-500 font-medium">Netto</span>
+      </div>
+      <div id="week-chart" class="flex items-end gap-1.5 sm:gap-2 h-20 sm:h-24"></div>
+    </section>
+
+    <!-- Add Transaction Form -->
+    <section class="bg-slate-900/80 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl backdrop-blur-md anim-rise" style="animation-delay:.2s">
+      <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2 mb-3.5">
+        <i class="fa-solid fa-circle-plus text-indigo-400"></i> Catat Transaksi
+      </h3>
+      <form id="tx-form" class="space-y-3" autocomplete="off">
+        <input type="text" id="input-desc" required maxlength="60" placeholder="Nama pengeluaran / pemasukan..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm placeholder-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition">
+        <div class="grid grid-cols-[1fr_auto] gap-2.5 sm:gap-3">
+          <input type="number" id="input-amount" required min="1" placeholder="Nominal (Rp)" class="num bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm placeholder-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition">
+          <div class="flex p-1 bg-slate-950 border border-slate-800 rounded-xl">
+            <button type="button" data-type="in" class="type-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 text-white cursor-pointer">+</button>
+            <button type="button" data-type="out" class="type-btn px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-300 cursor-pointer">−</button>
+          </div>
+        </div>
+        <div class="flex gap-2 justify-between items-center pt-1">
+          <span id="type-label" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">Pemasukan</span>
+          <button type="submit" id="btn-submit" class="glow-btn inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-indigo-600/25 transition active:scale-95 cursor-pointer">
+            <i class="fa-solid fa-plus text-xs"></i> Simpan
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- History -->
+    <section class="space-y-3 anim-rise" style="animation-delay:.25s">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-300">Riwayat Transaksi</h3>
+        <div class="flex gap-1 bg-slate-900/70 border border-slate-800 rounded-lg p-1">
+          <button type="button" class="filter-btn px-2.5 py-1 rounded-md text-[10px] font-bold transition bg-indigo-600 text-white cursor-pointer" data-f="all">Semua</button>
+          <button type="button" class="filter-btn px-2.5 py-1 rounded-md text-[10px] font-bold transition text-slate-500 hover:text-slate-300 cursor-pointer" data-f="in">Masuk</button>
+          <button type="button" class="filter-btn px-2.5 py-1 rounded-md text-[10px] font-bold transition text-slate-500 hover:text-slate-300 cursor-pointer" data-f="out">Keluar</button>
+        </div>
+      </div>
+      <div id="history-list" class="space-y-2"></div>
+      <div id="empty-state" class="hidden rounded-2xl border border-dashed border-slate-800 py-10 text-center">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-800/60 flex items-center justify-center text-slate-500 text-lg mb-2"><i class="fa-solid fa-wallet"></i></div>
+        <p class="text-xs sm:text-sm font-semibold text-slate-400">Belum ada transaksi</p>
+        <p class="text-[10px] sm:text-[11px] text-slate-500 mt-0.5">Catat pengeluaran atau pemasukan pertamamu.</p>
+      </div>
+    </section>
+  </div>
+
+<script>
+(function(){
+  // ---------- Utils ----------
+  const $ = (id) => document.getElementById(id);
+  const LS_KEY = 'sakuku_data_v5';
+
+  const fmtIDR = (n) => {
+    const num = Number(n) || 0;
+    const sign = num < 0 ? '-Rp ' : 'Rp ';
+    const abs = Math.abs(Math.round(num));
+    return sign + abs.toLocaleString('id-ID');
+  };
+
+  const esc = (s) => String(s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
+
+  // ---------- State ----------
+  let data = [];
+  let type = 'in';
+  let filter = 'all';
+  try { data = JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch(e){ data = []; }
+
+  // ---------- DOM ----------
+  const els = {
+    form: $('tx-form'), inputDesc: $('input-desc'), inputAmount: $('input-amount'),
+    typeLabel: $('type-label'), btnSubmit: $('btn-submit'),
+    saldo: $('display-saldo'), in: $('display-in'), out: $('display-out'),
+    miniIn: $('mini-in'), miniOut: $('mini-out'), status: $('status-badge'),
+    history: $('history-list'), empty: $('empty-state'), chart: $('week-chart'),
+    reset: $('btn-reset')
+  };
+  $('today-chip').textContent = new Date().toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+
+  // ---------- Count-up animation ----------
+  function animateValue(el, target) {
+    const start = parseFloat(el.dataset.val || '0') || 0;
+    const dur = 400, t0 = performance.now();
+    function tick(t){
+      const p = Math.min((t-t0)/dur, 1);
+      const eased = 1 - Math.pow(1-p, 3);
+      const cur = Math.round(start + (target - start) * eased);
+      el.textContent = fmtIDR(cur);
+      el.dataset.val = cur;
+      if(p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ---------- Render ----------
+  function weekData(){
+    const days = [];
+    for(let i=6; i>=0; i--){
+      const d = new Date(); d.setDate(d.getDate()-i);
+      const key = d.toDateString();
+      const net = data.filter(x => new Date(x.date).toDateString() === key)
+                      .reduce((a, x) => a + (x.type === 'in' ? x.amount : -x.amount), 0);
+      days.push({key, net});
+    }
+    return days;
+  }
+
+  function renderChart(){
+    const days = weekData();
+    const max = Math.max(...days.map(d => Math.abs(d.net)), 1);
+    $('week-chart').innerHTML = days.map(d => {
+      const h = Math.max(8, (Math.abs(d.net) / max) * 100);
+      const pos = d.net >= 0;
+      return `<div class="flex flex-col items-center justify-end flex-1 h-full gap-1">
+        <div class="w-full rounded-md ${pos ? 'bg-emerald-500/60' : 'bg-rose-500/60'} hover:opacity-80 transition" style="height:${h}%" title="${fmtIDR(d.net)}"></div>
+        <span class="text-[8px] text-slate-500 font-medium">${new Date(d.key).toLocaleDateString('id-ID',{weekday:'short'}).slice(0,2)}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function render(){
+    const tot = data.reduce((a, x) => {
+      if(x.type === 'in') a.in += x.amount;
+      else a.out += x.amount;
+      return a;
+    }, {in: 0, out: 0});
+    const bal = tot.in - tot.out;
+
+    animateValue(els.saldo, bal);
+    animateValue(els.in, tot.in);
+    animateValue(els.out, tot.out);
+    els.miniIn.textContent = fmtIDR(tot.in);
+    els.miniOut.textContent = fmtIDR(tot.out);
+
+    if(bal < 0){
+      els.status.textContent = 'Defisit';
+      els.status.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-rose-400/20 text-rose-200 border border-rose-300/30';
+    } else if(tot.in > 0 && (bal / tot.in) < 0.3){
+      els.status.textContent = 'Menipis';
+      els.status.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30';
+    } else {
+      els.status.textContent = 'Sehat';
+      els.status.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30';
+    }
+
+    renderChart();
+
+    const list = data.filter(x => filter === 'all' || x.type === filter);
+    els.empty.classList.toggle('hidden', list.length > 0);
+    els.history.innerHTML = list.slice(0, 50).map((x, i) => `
+      <div class="anim-rise card-hover group bg-slate-900/50 border border-slate-800/70 rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center gap-3" style="animation-delay:${Math.min(i*30, 300)}ms">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl flex items-center justify-center text-xs border ${x.type === 'in' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'}">
+          <i class="fa-solid ${x.type === 'in' ? 'fa-arrow-down-long' : 'fa-arrow-up-long'}"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-xs sm:text-[13px] font-semibold text-slate-200 break-words">${esc(x.desc)}</p>
+          <p class="text-[9px] sm:text-[10px] text-slate-500">${new Date(x.date).toLocaleDateString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>
+        </div>
+        <span class="num text-xs sm:text-[13px] font-bold shrink-0 ${x.type === 'in' ? 'text-emerald-400' : 'text-rose-400'}">${x.type === 'in' ? '+' : '-'}${fmtIDR(x.amount)}</span>
+        <button type="button" onclick="deleteTx('${x.id}')" class="opacity-70 sm:opacity-0 group-hover:opacity-100 transition w-7 h-7 rounded-lg hover:bg-rose-500/15 text-slate-500 hover:text-rose-400 text-[11px] cursor-pointer flex items-center justify-center" title="Hapus">
+          <i class="fa-solid fa-trash-can"></i>
+        </button>
+      </div>
+    `).join('');
+
+    localStorage.setItem(LS_KEY, JSON.stringify(data));
+  }
+
+  // ---------- Actions ----------
+  window.deleteTx = (id) => {
+    data = data.filter(x => x.id !== id);
+    render();
+  };
+
+  // type toggle
+  document.querySelectorAll('.type-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      type = btn.dataset.type;
+      els.typeLabel.textContent = type === 'in' ? 'Pemasukan' : 'Pengeluaran';
+      els.typeLabel.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full border ' + (type === 'in' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/10 text-rose-400 border-rose-500/30');
+      document.querySelectorAll('.type-btn').forEach(b => {
+        b.className = 'type-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ' + (b.dataset.type === type ? (type === 'in' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white') : 'text-slate-500 hover:text-slate-300');
+      });
+    });
+  });
+
+  // filters
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      filter = btn.dataset.f;
+      document.querySelectorAll('.filter-btn').forEach(b => b.className = 'filter-btn px-2.5 py-1 rounded-md text-[10px] font-bold transition text-slate-500 hover:text-slate-300 cursor-pointer');
+      btn.className = 'filter-btn px-2.5 py-1 rounded-md text-[10px] font-bold transition bg-indigo-600 text-white cursor-pointer';
+      render();
+    });
+  });
+
+  // submit
+  els.form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const desc = els.inputDesc.value.trim();
+    const amount = parseFloat(els.inputAmount.value);
+    if(!desc || !amount || amount <= 0) return;
+    data.unshift({
+      id: 'tx-' + Date.now() + Math.random().toString(36).slice(2,6),
+      desc,
+      amount,
+      type,
+      date: new Date().toISOString()
+    });
+    type = 'in';
+    els.typeLabel.textContent = 'Pemasukan';
+    els.typeLabel.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full border bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
+    document.querySelectorAll('.type-btn').forEach(b => {
+      b.className = 'type-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ' + (b.dataset.type === 'in' ? 'bg-emerald-600 text-white' : 'text-slate-500 hover:text-slate-300');
+    });
+    els.form.reset();
+    filter = 'all';
+    document.querySelectorAll('.filter-btn').forEach(b => {
+      b.className = 'filter-btn px-2.5 py-1 rounded-md text-[10px] font-bold transition ' + (b.dataset.f === 'all' ? 'bg-indigo-600 text-white cursor-pointer' : 'text-slate-500 hover:text-slate-300 cursor-pointer');
+    });
+    render();
+    els.inputDesc.focus();
+  });
+
+  // reset
+  els.reset.addEventListener('click', () => {
+    if(confirm('Hapus seluruh riwayat transaksi? Tindakan ini tidak bisa dibatalkan.')){
+      data = [];
+      render();
+    }
+  });
+
+  // ---------- Init ----------
+  render();
+})();
+</script>
+</body>
+</html>
